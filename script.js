@@ -1,12 +1,33 @@
 (function () {
-  const section = document.querySelector(".cinema-scroll");
+  let section = null;
   const root = document.documentElement;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  const track = document.querySelector(".sights-track");
-  const sightsControls = document.querySelector(".sights-controls");
-  const sightPrev = document.querySelector(".sight-prev");
-  const sightNext = document.querySelector(".sight-next");
+  let track = null;
+  let sightsControls = null;
+  let sightPrev = null;
+  let sightNext = null;
+
+  function getSection() {
+    if (!section) section = document.querySelector(".cinema-scroll");
+    return section;
+  }
+  function getTrack() {
+    if (!track) track = document.querySelector(".sights-track");
+    return track;
+  }
+  function getSightsControls() {
+    if (!sightsControls) sightsControls = document.querySelector(".sights-controls");
+    return sightsControls;
+  }
+  function getSightPrev() {
+    if (!sightPrev) sightPrev = document.querySelector(".sight-prev");
+    return sightPrev;
+  }
+  function getSightNext() {
+    if (!sightNext) sightNext = document.querySelector(".sight-next");
+    return sightNext;
+  }
 
   let targetMouseX = 0;
   let targetMouseY = 0;
@@ -33,8 +54,9 @@
     return { enter, exit, active: enter * (1 - exit) };
   };
   const getScrollDistance = () => {
-    if (!section) return 0;
-    return clamp(-section.getBoundingClientRect().top, 0, section.offsetHeight - window.innerHeight);
+    const sec = getSection();
+    if (!sec) return 0;
+    return clamp(-sec.getBoundingClientRect().top, 0, sec.offsetHeight - window.innerHeight);
   };
 
   function update() {
@@ -128,8 +150,9 @@
 
     style.setProperty("--sights-opacity", sightsEnter.toFixed(4));
     style.setProperty("--sights-controls-opacity", sightsControlsEnter.toFixed(4));
-    if (sightsControls) {
-      sightsControls.classList.toggle("is-ready", sightsControlsEnter > 0.98);
+    const sc = getSightsControls();
+    if (sc) {
+      sc.classList.toggle("is-ready", sightsControlsEnter > 0.98);
     }
     style.setProperty("--sights-visibility", sightsEnter > 0.01 ? "visible" : "hidden");
     style.setProperty("--sights-y", "0px");
@@ -155,23 +178,24 @@
   }
 
   function setupSightSlider() {
-    if (!track) return;
-    const originalCards = Array.from(track.querySelectorAll(".sight-card"));
+    const tr = getTrack();
+    if (!tr) return;
+    const originalCards = Array.from(tr.querySelectorAll(".sight-card"));
     originalSightCount = originalCards.length;
     if (originalSightCount === 0) return;
 
-    track.replaceChildren();
+    tr.replaceChildren();
 
     for (let setIndex = 0; setIndex < 3; setIndex++) {
       originalCards.forEach((card, cardIndex) => {
         const clone = card.cloneNode(true);
         const sightIndex = setIndex * originalSightCount + cardIndex;
         clone.dataset.sightIndex = sightIndex;
-        track.appendChild(clone);
+        tr.appendChild(clone);
       });
     }
 
-    sightCards = Array.from(track.querySelectorAll(".sight-card"));
+    sightCards = Array.from(tr.querySelectorAll(".sight-card"));
     activeSight = originalSightCount;
 
     sightCards.forEach((card) => {
@@ -184,14 +208,15 @@
       });
     });
 
-    track.addEventListener("transitionend", normalizeSightSlider);
+    tr.addEventListener("transitionend", normalizeSightSlider);
     updateSightSlider();
   }
 
   function updateSightSlider() {
-    if (!track || !sightCards.length) return;
+    const tr = getTrack();
+    if (!tr || !sightCards.length) return;
     const cardWidth = sightCards[0].offsetWidth;
-    const gap = parseFloat(getComputedStyle(track).columnGap || "0");
+    const gap = parseFloat(getComputedStyle(tr).columnGap || "0");
     const shift = -(cardWidth + gap) * activeSight;
     root.style.setProperty("--sights-shift", `${shift.toFixed(4)}px`);
 
@@ -215,13 +240,14 @@
   }
 
   function jumpSightSlider(i) {
-    if (!track) return;
-    track.classList.add("is-jumping");
+    const tr = getTrack();
+    if (!tr) return;
+    tr.classList.add("is-jumping");
     activeSight = i;
     updateSightSlider();
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        track.classList.remove("is-jumping");
+        tr.classList.remove("is-jumping");
       });
     });
   }
@@ -249,20 +275,26 @@
     { passive: true }
   );
 
-  if (sightPrev) {
-    sightPrev.addEventListener("click", () => moveSightSlider(-1));
-  }
-  if (sightNext) {
-    sightNext.addEventListener("click", () => moveSightSlider(1));
+  function bindControls() {
+    const prev = getSightPrev();
+    const next = getSightNext();
+    if (prev) {
+      prev.addEventListener("click", () => moveSightSlider(-1));
+    }
+    if (next) {
+      next.addEventListener("click", () => moveSightSlider(1));
+    }
   }
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
       setupSightSlider();
+      bindControls();
       requestTick();
     });
   } else {
     setupSightSlider();
+    bindControls();
     requestTick();
   }
 })();
